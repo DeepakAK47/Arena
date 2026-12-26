@@ -1,0 +1,37 @@
+# Arena
+
+Arena is a Streamlit chat app with a dark, Arena-branded interface. Send a
+message through the chat input to receive a response from the Groq-powered
+LangGraph chatbot.
+
+## Run the app
+
+Install the app's Python dependencies:
+
+```powershell
+python -m pip install streamlit python-dotenv langgraph langchain-core langchain-groq
+```
+
+Add your Groq API key to a `.env` file in the project directory:
+
+```text
+GROQ_API_KEY=your_groq_api_key
+```
+
+Start the app from the project directory:
+
+```powershell
+python -m streamlit run app.py
+```
+
+## Current interface
+
+- Dark theme with Arena branding and a sidebar.
+- Chat messages appear in the main panel, with the message input anchored at
+  the bottom.
+- The sidebar's New chat and conversation entries are visual placeholders;
+  multiple conversations and chat-history navigation are not implemented.
+- Chat state is held in memory and resets when the app session or process ends.
+
+The theme is configured in `.streamlit/config.toml`. The chatbot implementation
+and Groq model configuration are in `chatbot_backend.py`.
