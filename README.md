@@ -34,4 +34,5 @@ python -m streamlit run app.py
 - Chat state is held in memory and resets when the app session or process ends.
 
 The theme is configured in `.streamlit/config.toml`. The chatbot implementation
-and Groq model configuration are in `chatbot_backend.py`.
+and Groq model configuration are in `chatbot_backend.py`. The Streamlit UI is
+in `UI.py`; `app.py` is the app entry point.

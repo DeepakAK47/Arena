@@ -37,10 +37,12 @@ checkpointer = InMemorySaver()
 graph = builder.compile(checkpointer=checkpointer)
 
 # 6. Reusable chat function
-def chat(user_input: str, thread_id: str = "arena-chat-1") -> str:
+def chat(user_input: str, thread_id: str = "arena-chat-1"):
     config = {"configurable": {"thread_id": thread_id}}
-    result = graph.invoke(
+    for msg_chunk, metadata in graph.stream(
         {"messages": [HumanMessage(content=user_input)]},
-        config=config
-    )
-    return result["messages"][-1].content
+        config=config,
+        stream_mode="messages"
+    ):
+        if msg_chunk.content:
+            yield msg_chunk.content
