@@ -29,9 +29,10 @@ python -m streamlit run app.py
 - Dark theme with Arena branding and a sidebar.
 - Chat messages appear in the main panel, with the message input anchored at
   the bottom.
-- The sidebar's New chat and conversation entries are visual placeholders;
-  multiple conversations and chat-history navigation are not implemented.
-- Chat state is held in memory and resets when the app session or process ends.
+- Use **New chat** to start a separate conversation. Recent conversations are
+  named after their first message and can be reopened from the sidebar.
+- Chat history is held in memory for the current browser session and resets
+  when that session or the app process ends.
 
 The theme is configured in `.streamlit/config.toml`. The chatbot implementation
 and Groq model configuration are in `chatbot_backend.py`. The Streamlit UI is

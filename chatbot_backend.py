@@ -36,8 +36,8 @@ builder.add_edge("chatbot", END)
 checkpointer = InMemorySaver()
 graph = builder.compile(checkpointer=checkpointer)
 
-# 6. Reusable chat function
-def chat(user_input: str, thread_id: str = "arena-chat-1"):
+# 6. Stream chat response for a specific thread
+def chat(user_input: str, thread_id: str):
     config = {"configurable": {"thread_id": thread_id}}
     for msg_chunk, metadata in graph.stream(
         {"messages": [HumanMessage(content=user_input)]},
@@ -46,3 +46,11 @@ def chat(user_input: str, thread_id: str = "arena-chat-1"):
     ):
         if msg_chunk.content:
             yield msg_chunk.content
+
+# 7. NEW: Fetch saved conversation history for a thread
+def get_history(thread_id: str) -> list[AnyMessage]:
+    config = {"configurable": {"thread_id": thread_id}}
+    state = graph.get_state(config)
+    if not state or not state.values:
+        return []
+    return state.values.get("messages", [])
