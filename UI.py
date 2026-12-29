@@ -1,7 +1,7 @@
 import uuid
 import streamlit as st
 from langchain_core.messages import HumanMessage
-from chatbot_backend import chat, get_history
+from chatbot_backend import chat, get_history, retrieve_all_threads
 
 
 def render_ui():
@@ -34,21 +34,22 @@ def render_ui():
         """
     )
 
-    # --- Initialize Session State for Threads ---
+    # --- Initialize Session State from SQLite ---
     if "threads" not in st.session_state:
-        # Default first thread
+        saved_ids = retrieve_all_threads()
         st.session_state.threads = {
-            "arena-chat-1": {"title": "Arena", "pinned": True}
+            tid: {"title": "Arena" if tid == "arena-chat-1" else tid, "pinned": tid == "arena-chat-1"}
+            for tid in saved_ids
         }
+        # Ensure at least one default thread exists
+        if "arena-chat-1" not in st.session_state.threads:
+            st.session_state.threads["arena-chat-1"] = {"title": "Arena", "pinned": True}
         st.session_state.active_thread = "arena-chat-1"
         st.session_state.messages = []
 
-    # Helper to switch thread and load history from LangGraph
     def switch_thread(thread_id: str):
         st.session_state.active_thread = thread_id
-        # Load saved messages from checkpointer
         saved_msgs = get_history(thread_id)
-        # Convert LangChain message objects to UI dictionary format
         st.session_state.messages = [
             {
                 "role": "user" if isinstance(m, HumanMessage) else "assistant",
@@ -61,7 +62,6 @@ def render_ui():
     with st.sidebar:
         st.markdown("### :blue[:material/sports_martial_arts:] Arena")
 
-        # New Chat Button
         if st.button(
             "New chat",
             icon=":material/add_circle_outline:",
@@ -76,7 +76,6 @@ def render_ui():
             switch_thread(new_id)
             st.rerun()
 
-        # Pinned Section
         st.caption("Pinned")
         for tid, meta in st.session_state.threads.items():
             if meta.get("pinned"):
@@ -89,7 +88,6 @@ def render_ui():
                     switch_thread(tid)
                     st.rerun()
 
-        # Recent Section
         st.caption("Recent")
         recent_threads = {
             tid: meta
@@ -125,19 +123,15 @@ def render_ui():
     # --- Chat Input ---
     prompt = st.chat_input("How can I help you ...", key="arena_chat_input")
     if prompt:
-        # 1. Append & Display User Message
         st.session_state.messages.append({"role": "user", "content": prompt})
         with st.chat_message("user"):
             st.markdown(prompt)
 
-        # 2. Stream Assistant Response
         with st.chat_message("assistant"):
             reply = st.write_stream(chat(prompt, thread_id=st.session_state.active_thread))
 
-        # 3. Save Assistant Reply to UI state
         st.session_state.messages.append({"role": "assistant", "content": reply})
 
-        # 4. Auto-rename "Chat X" to first prompt text for better UX (if not pinned)
         active_meta = st.session_state.threads[st.session_state.active_thread]
         if not active_meta["pinned"] and active_meta["title"].startswith("Chat "):
             active_meta["title"] = prompt[:25] + ("..." if len(prompt) > 25 else "")
