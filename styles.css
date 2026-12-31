@@ -1,0 +1,57 @@
+.stApp, [data-testid="stHeader"], [data-testid="stBottom"] > div,
+[data-testid="stBottomBlockContainer"] {
+    background: #262624;
+    color: #ECEAE3;
+}
+[data-testid="stSidebar"] { background: #1F1E1D; border-right: 1px solid #3A3936; }
+.stApp p, .stApp li, .stApp h1, .stApp h2, .stApp h3 { color: #ECEAE3; }
+[data-testid="stCaptionContainer"] p { color: #9C9A92; }
+
+/* Centered reading column */
+.st-key-arena_chat_content,
+.st-key-arena_live_chat,
+.st-key-arena_chat_input { max-width: 48rem; margin-inline: auto; }
+
+/* Sidebar buttons: flat, left aligned */
+[data-testid="stSidebar"] button {
+    background: transparent;
+    border: 0;
+    border-radius: 0.6rem;
+    justify-content: flex-start;
+}
+[data-testid="stSidebar"] button > div { justify-content: flex-start; }
+[data-testid="stSidebar"] button:hover { background: #30302E; }
+[data-testid="stSidebar"] .st-key-pin___ACTIVE_THREAD__ button,
+[data-testid="stSidebar"] .st-key-rec___ACTIVE_THREAD__ button { background: #3A3936; }
+
+/* Greeting */
+.arena-greeting {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 2.4rem;
+    text-align: center;
+    margin-top: 22vh;
+    color: #ECEAE3;
+}
+
+/* Messages: user bubble on the right, assistant as plain text */
+[data-testid="stChatMessage"] { background: transparent; }
+[data-testid="stChatMessageAvatarUser"],
+[data-testid="stChatMessageAvatarAssistant"] { display: none; }
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) {
+    background: #141413;
+    border-radius: 1rem;
+    padding: 0.7rem 1rem;
+    width: fit-content;
+    max-width: 80%;
+    margin-left: auto;
+}
+
+/* Input box */
+.st-key-arena_chat_input > div {
+    background: #30302E;
+    border: 1px solid #45443F;
+    border-radius: 1.25rem;
+}
+.st-key-arena_chat_input div { background-color: transparent; }
+.st-key-arena_chat_input textarea { color: #ECEAE3; caret-color: #ECEAE3; }
+.st-key-arena_chat_input textarea::placeholder { color: #9C9A92; }

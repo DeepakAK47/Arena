@@ -1,3 +1,4 @@
+from pathlib import Path
 import uuid
 import streamlit as st
 from langchain_core.messages import HumanMessage
@@ -11,42 +12,35 @@ def render_ui():
         layout="wide",
         initial_sidebar_state="expanded",
     )
-
-    st.html(
-        """
-        <style>
-        .st-key-arena_chat_content,
-        .st-key-arena_chat_input {
-            max-width: 52rem;
-            margin-inline: auto;
-        }
-        .st-key-arena_new_chat button {
-            background: #404247;
-            border: 0;
-            border-radius: 1.25rem;
-        }
-        .st-key-arena_current_chat button {
-            background: #333333;
-            border: 0;
-            border-radius: 0.75rem;
-        }
-        </style>
-        """
-    )
-
+ 
     # --- Initialize Session State from SQLite ---
     if "threads" not in st.session_state:
         saved_ids = retrieve_all_threads()
-        st.session_state.threads = {
-            tid: {"title": "Arena" if tid == "arena-chat-1" else tid, "pinned": tid == "arena-chat-1"}
-            for tid in saved_ids
-        }
-        # Ensure at least one default thread exists
+        st.session_state.threads = {}
+        for tid in saved_ids:
+            if tid == "arena-chat-1":
+                st.session_state.threads[tid] = {"title": "Arena", "pinned": True}
+            else:
+                msgs = get_history(tid)
+                first_user_msg = next(
+                    (m.content for m in msgs if isinstance(m, HumanMessage)),
+                    tid
+                )
+                title = first_user_msg[:25] + ("..." if len(first_user_msg) > 25 else "")
+                st.session_state.threads[tid] = {"title": title, "pinned": False}
         if "arena-chat-1" not in st.session_state.threads:
             st.session_state.threads["arena-chat-1"] = {"title": "Arena", "pinned": True}
         st.session_state.active_thread = "arena-chat-1"
-        st.session_state.messages = []
+        # Load the default chat's saved messages so it is not shown empty
+        st.session_state.messages = [
+            {
+                "role": "user" if isinstance(m, HumanMessage) else "assistant",
+                "content": m.content
+            }
+            for m in get_history("arena-chat-1")
+        ]
 
+    # function to switch threads and load their messages
     def switch_thread(thread_id: str):
         st.session_state.active_thread = thread_id
         saved_msgs = get_history(thread_id)
@@ -58,13 +52,28 @@ def render_ui():
             for m in saved_msgs
         ]
 
+    def chat_button(tid: str, meta: dict, prefix: str):
+        if st.button(
+            meta["title"],
+            icon=":material/chat_bubble_outline:",
+            key=f"{prefix}_{tid}",
+            width="stretch",
+        ):
+            switch_thread(tid)
+            st.rerun()
+
+    # Highlight the open chat in the sidebar
+    active = st.session_state.active_thread
+    css = Path(__file__).with_name("styles.css").read_text(encoding="utf-8")
+    st.html(f"<style>{css.replace('__ACTIVE_THREAD__', active)}</style>")
+
     # --- Sidebar ---
     with st.sidebar:
-        st.markdown("### :blue[:material/sports_martial_arts:] Arena")
+        st.markdown("### :orange[:material/sports_martial_arts:] Arena")
 
         if st.button(
             "New chat",
-            icon=":material/add_circle_outline:",
+            icon=":material/add_circle:",
             key="arena_new_chat",
             width="stretch",
         ):
@@ -79,14 +88,7 @@ def render_ui():
         st.caption("Pinned")
         for tid, meta in st.session_state.threads.items():
             if meta.get("pinned"):
-                if st.button(
-                    meta["title"],
-                    icon=":material/chat_bubble_outline:",
-                    key=f"pin_{tid}",
-                    width="stretch",
-                ):
-                    switch_thread(tid)
-                    st.rerun()
+                chat_button(tid, meta, "pin")
 
         st.caption("Recent")
         recent_threads = {
@@ -98,24 +100,14 @@ def render_ui():
             st.caption("Your conversations will appear here")
         else:
             for tid, meta in recent_threads.items():
-                if st.button(
-                    meta["title"],
-                    icon=":material/chat_bubble_outline:",
-                    key=f"rec_{tid}",
-                    width="stretch",
-                ):
-                    switch_thread(tid)
-                    st.rerun()
+                chat_button(tid, meta, "rec")
 
     # --- Main Chat Area ---
     with st.container(key="arena_chat_content"):
-        st.markdown(f"**{st.session_state.threads[st.session_state.active_thread]['title']}**")
-
         if not st.session_state.messages:
-            st.space("stretch")
-            st.markdown("## Welcome to Arena", text_alignment="center")
-            st.caption("Start a conversation below.", text_alignment="center")
+            st.html("<div class='arena-greeting'>How can I help you today?</div>")
         else:
+            st.markdown(f"**{st.session_state.threads[st.session_state.active_thread]['title']}**")
             for msg in st.session_state.messages:
                 with st.chat_message(msg["role"]):
                     st.markdown(msg["content"])
@@ -124,15 +116,17 @@ def render_ui():
     prompt = st.chat_input("How can I help you ...", key="arena_chat_input")
     if prompt:
         st.session_state.messages.append({"role": "user", "content": prompt})
-        with st.chat_message("user"):
-            st.markdown(prompt)
-
-        with st.chat_message("assistant"):
-            reply = st.write_stream(chat(prompt, thread_id=st.session_state.active_thread))
+        # Keep new messages in the same centered column
+        with st.container(key="arena_live_chat"):
+            with st.chat_message("user"):
+                st.markdown(prompt)
+            with st.chat_message("assistant"):
+                reply = st.write_stream(chat(prompt, thread_id=st.session_state.active_thread))
 
         st.session_state.messages.append({"role": "assistant", "content": reply})
 
         active_meta = st.session_state.threads[st.session_state.active_thread]
         if not active_meta["pinned"] and active_meta["title"].startswith("Chat "):
             active_meta["title"] = prompt[:25] + ("..." if len(prompt) > 25 else "")
-            st.rerun()
+        # Redraw so the greeting goes away and the history looks consistent
+        st.rerun()
