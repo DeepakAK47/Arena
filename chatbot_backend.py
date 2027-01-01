@@ -10,6 +10,12 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 
 load_dotenv()
 
+# Enable LangSmith tracing for LangGraph and Groq model calls.
+langsmith_tracing = os.getenv("LANGSMITH_TRACING", "").lower() in {"1", "true", "yes", "on"}
+if langsmith_tracing:
+    os.environ["LANGSMITH_TRACING"] = "true"
+    os.environ.setdefault("LANGSMITH_PROJECT", "Arena")
+
 # 1. Define State
 class ChatState(TypedDict):
     messages: Annotated[list[AnyMessage], add_messages]

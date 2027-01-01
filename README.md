@@ -38,20 +38,15 @@ Arena is a stateful AI chatbot built with **LangGraph**, **Groq (Llama / GPT-OSS
 - Added `retrieve_all_threads()` to load saved thread IDs from SQLite on startup.
 - Fixed data loss on page refresh by rebuilding the sidebar from the database.
 
----
-
-## 🛠️ Tech Stack
-
-| Component | Technology |
-|---|---|
-| Agent Framework | LangGraph |
-| LLM Provider | Groq (`openai/gpt-oss-120b`) |
-| LLM SDK | `langchain-groq` |
-| Persistence | SQLite (`langgraph-checkpoint-sqlite`) |
-| Frontend | Streamlit |
-| Environment | `python-dotenv` |
+### Day 7: LangSmith Observability
+- Enabled LangSmith tracing for LangGraph runs and Groq LLM calls.
+- Added project-level configuration through environment variables.
+- Supports tracing inspection for prompts, responses, latency, token usage, and run metadata.
 
 ---
+
+
+
 
 ## 📂 Project Structure
 
